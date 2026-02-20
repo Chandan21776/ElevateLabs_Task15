@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ML Pipeline — Breast Cancer Analysis</title>
+  <link rel="stylesheet" href="./style.css" />
+  <!-- Chart.js from CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+</head>
+<body>
+
+  <!-- ─── HERO HEADER ─────────────────────────────────────── -->
+  <header class="hero">
+    <div class="hero-bg"></div>
+    <div class="hero-content">
+      <div class="badge">Task 15 · End-to-End ML Pipeline</div>
+      <h1>Breast Cancer<br><span class="accent">Classification</span></h1>
+      <p class="subtitle">
+        sklearn Breast Cancer Dataset · 3 Models Compared · 
+        Scikit-learn Pipeline + ColumnTransformer
+      </p>
+      <div class="hero-stats" id="heroStats">
+        <div class="hs-item"><span class="hs-val">569</span><span class="hs-lbl">Samples</span></div>
+        <div class="hs-sep"></div>
+        <div class="hs-item"><span class="hs-val">30</span><span class="hs-lbl">Features</span></div>
+        <div class="hs-sep"></div>
+        <div class="hs-item"><span class="hs-val">80/20</span><span class="hs-lbl">Train/Test</span></div>
+        <div class="hs-sep"></div>
+        <div class="hs-item"><span class="hs-val" id="bestAcc">—</span><span class="hs-lbl">Best Accuracy</span></div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <!-- ─── PIPELINE FLOW ───────────────────────────────────── -->
+    <section class="section pipeline-section">
+      <h2 class="section-title">Pipeline Architecture</h2>
+      <div class="pipeline-flow" id="pipelineFlow">
+        <div class="pf-step" data-step="1">
+          <div class="pf-icon">📊</div>
+          <div class="pf-label">Load Dataset</div>
+          <div class="pf-desc">Breast Cancer sklearn</div>
+        </div>
+        <div class="pf-arrow">→</div>
+        <div class="pf-step" data-step="2">
+          <div class="pf-icon">🔍</div>
+          <div class="pf-label">Feature ID</div>
+          <div class="pf-desc">30 Numerical</div>
+        </div>
+        <div class="pf-arrow">→</div>
+        <div class="pf-step" data-step="3">
+          <div class="pf-icon">⚙️</div>
+          <div class="pf-label">ColumnTransformer</div>
+          <div class="pf-desc">StandardScaler</div>
+        </div>
+        <div class="pf-arrow">→</div>
+        <div class="pf-step" data-step="4">
+          <div class="pf-icon">✂️</div>
+          <div class="pf-label">Train/Test Split</div>
+          <div class="pf-desc">80% / 20%</div>
+        </div>
+        <div class="pf-arrow">→</div>
+        <div class="pf-step" data-step="5">
+          <div class="pf-icon">🧠</div>
+          <div class="pf-label">Train Pipeline</div>
+          <div class="pf-desc">3 Models</div>
+        </div>
+        <div class="pf-arrow">→</div>
+        <div class="pf-step" data-step="6">
+          <div class="pf-icon">📈</div>
+          <div class="pf-label">Evaluate</div>
+          <div class="pf-desc">Metrics + ROC</div>
+        </div>
+        <div class="pf-arrow">→</div>
+        <div class="pf-step" data-step="7">
+          <div class="pf-icon">💾</div>
+          <div class="pf-label">Save .pkl</div>
+          <div class="pf-desc">Production Ready</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ─── MODEL SELECTOR TABS ─────────────────────────────── -->
+    <section class="section">
+      <h2 class="section-title">Model Performance</h2>
+      <div class="model-tabs" id="modelTabs">
+        <button class="tab-btn active" data-model="Random Forest">Random Forest</button>
+        <button class="tab-btn" data-model="Logistic Regression">Logistic Regression</button>
+        <button class="tab-btn" data-model="SVM">SVM</button>
+      </div>
+
+      <!-- Metrics Cards -->
+      <div class="metrics-grid" id="metricsGrid">
+        <div class="metric-card" data-metric="accuracy">
+          <div class="mc-label">Accuracy</div>
+          <div class="mc-value" id="mAccuracy">—</div>
+          <div class="mc-bar"><div class="mc-fill" id="mAccuracyBar"></div></div>
+        </div>
+        <div class="metric-card" data-metric="precision">
+          <div class="mc-label">Precision</div>
+          <div class="mc-value" id="mPrecision">—</div>
+          <div class="mc-bar"><div class="mc-fill" id="mPrecisionBar"></div></div>
+        </div>
+        <div class="metric-card" data-metric="recall">
+          <div class="mc-label">Recall</div>
+          <div class="mc-value" id="mRecall">—</div>
+          <div class="mc-bar"><div class="mc-fill" id="mRecallBar"></div></div>
+        </div>
+        <div class="metric-card" data-metric="f1">
+          <div class="mc-label">F1-Score</div>
+          <div class="mc-value" id="mF1">—</div>
+          <div class="mc-bar"><div class="mc-fill" id="mF1Bar"></div></div>
+        </div>
+        <div class="metric-card" data-metric="auc">
+          <div class="mc-label">AUC-ROC</div>
+          <div class="mc-value" id="mAUC">—</div>
+          <div class="mc-bar"><div class="mc-fill" id="mAUCBar"></div></div>
+        </div>
+        <div class="metric-card" data-metric="cv">
+          <div class="mc-label">CV Score (5-fold)</div>
+          <div class="mc-value" id="mCV">—</div>
+          <div class="mc-bar"><div class="mc-fill" id="mCVBar"></div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ─── CHARTS ROW ──────────────────────────────────────── -->
+    <section class="section">
+      <div class="charts-row">
+
+        <!-- Confusion Matrix -->
+        <div class="chart-card">
+          <h3 class="chart-title">Confusion Matrix</h3>
+          <div class="cm-wrapper" id="cmWrapper">
+            <table class="cm-table" id="cmTable">
+              <thead>
+                <tr>
+                  <th class="cm-empty"></th>
+                  <th class="cm-head">Pred: Malignant</th>
+                  <th class="cm-head">Pred: Benign</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td class="cm-row-head">Act: Malignant</td>
+                  <td class="cm-cell cm-tp" id="cmTN">—</td>
+                  <td class="cm-cell cm-fp" id="cmFP">—</td>
+                </tr>
+                <tr>
+                  <td class="cm-row-head">Act: Benign</td>
+                  <td class="cm-cell cm-fn" id="cmFN">—</td>
+                  <td class="cm-cell cm-tp" id="cmTP">—</td>
+                </tr>
+              </tbody>
+            </table>
+            <div class="cm-legend">
+              <span class="cml-item"><span class="cml-dot cml-green"></span>True</span>
+              <span class="cml-item"><span class="cml-dot cml-red"></span>False</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- ROC Curve -->
+        <div class="chart-card">
+          <h3 class="chart-title">ROC Curve (All Models)</h3>
+          <div class="chart-container">
+            <canvas id="rocChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Metrics Radar -->
+        <div class="chart-card">
+          <h3 class="chart-title">Metrics Comparison</h3>
+          <div class="chart-container">
+            <canvas id="radarChart"></canvas>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ─── FEATURE IMPORTANCE ──────────────────────────────── -->
+    <section class="section">
+      <div class="two-col">
+
+        <div class="chart-card wide">
+          <h3 class="chart-title">Feature Importance — Random Forest</h3>
+          <div class="chart-container tall">
+            <canvas id="featureChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Dataset Overview -->
+        <div class="chart-card">
+          <h3 class="chart-title">Dataset Overview</h3>
+          <div class="dataset-info" id="datasetInfo">
+            <div class="di-row">
+              <span class="di-label">Total Samples</span>
+              <span class="di-val accent">569</span>
+            </div>
+            <div class="di-row">
+              <span class="di-label">Total Features</span>
+              <span class="di-val">30</span>
+            </div>
+            <div class="di-row">
+              <span class="di-label">Training Set</span>
+              <span class="di-val">455 (80%)</span>
+            </div>
+            <div class="di-row">
+              <span class="di-label">Test Set</span>
+              <span class="di-val">114 (20%)</span>
+            </div>
+            <div class="di-row">
+              <span class="di-label">Malignant (0)</span>
+              <span class="di-val warn">212</span>
+            </div>
+            <div class="di-row">
+              <span class="di-label">Benign (1)</span>
+              <span class="di-val good">357</span>
+            </div>
+            <div class="divider"></div>
+            <div class="di-row">
+              <span class="di-label">Best Model</span>
+              <span class="di-val accent" id="bestModelName">—</span>
+            </div>
+            <div class="di-row">
+              <span class="di-label">Saved As</span>
+              <span class="di-val code">breast_cancer_pipeline.pkl</span>
+            </div>
+          </div>
+
+          <!-- Class Distribution donut -->
+          <div class="chart-container donut-wrap">
+            <canvas id="classChart"></canvas>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ─── MODEL COMPARISON TABLE ──────────────────────────── -->
+    <section class="section">
+      <h2 class="section-title">All Models — Side-by-Side</h2>
+      <div class="table-wrapper">
+        <table class="comp-table" id="compTable">
+          <thead>
+            <tr>
+              <th>Model</th>
+              <th>Accuracy</th>
+              <th>Precision</th>
+              <th>Recall</th>
+              <th>F1-Score</th>
+              <th>AUC-ROC</th>
+              <th>CV Mean</th>
+              <th>CV Std</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="compTableBody">
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ─── CODE SNIPPET ────────────────────────────────────── -->
+    <section class="section">
+      <h2 class="section-title">Pipeline Code Snippet</h2>
+      <div class="code-block">
+        <div class="code-header">
+          <span class="code-lang">Python · scikit-learn</span>
+          <button class="copy-btn" id="copyBtn">Copy</button>
+        </div>
+        <pre class="code-pre"><code id="codeSnippet">from sklearn.pipeline import Pipeline
+from sklearn.compose import ColumnTransformer
+from sklearn.preprocessing import StandardScaler
+from sklearn.linear_model import LogisticRegression
+from sklearn.model_selection import train_test_split
+from sklearn.datasets import load_breast_cancer
+import joblib
+
+# 1. Load data
+data = load_breast_cancer()
+X, y = data.data, data.target
+feature_names = [str(f) for f in data.feature_names]
+
+# 2. Split
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.2, random_state=42, stratify=y
+)
+
+# 3. Preprocessor (ColumnTransformer)
+preprocessor = ColumnTransformer([
+    ('num', StandardScaler(), feature_names)
+])
+
+# 4. Full Pipeline
+pipeline = Pipeline([
+    ('preprocessor', preprocessor),
+    ('classifier',   LogisticRegression(max_iter=1000))
+])
+
+# 5. Train
+pipeline.fit(X_train, y_train)
+
+# 6. Evaluate
+print(f"Accuracy: {pipeline.score(X_test, y_test):.4f}")
+
+# 7. Save
+joblib.dump(pipeline, 'breast_cancer_pipeline.pkl')</code></pre>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="footer">
+    <p>Task 15 · End-to-End ML Pipeline · Breast Cancer Dataset · sklearn</p>
+    <p class="footer-sub">Internship Deliverable — Pipeline, Metrics, Saved Model</p>
+  </footer>
+
+  <script src="./script.js"></script>
+</body>
+</html>
